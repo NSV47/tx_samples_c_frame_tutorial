@@ -49,6 +49,33 @@ void sigint_handler(int code)
 
 int main(int argc, char* argv[])
 {
+    // allocate memory for arrays
+    unsigned char header[8];                    // data header
+    unsigned char payload[64];                  // data payload
+    unsigned int  buf_len = LIQUID_FRAME64_LEN; // length of frame
+    float complex buf[buf_len];                 // sample buffer
+
+    // create frame generator
+    framegen64 fg = framegen64_create();
+    framegen64_print(fg);
+
+    // initialize header, payload
+    for (unsigned int i=0; i<8; i++)
+        header[i] = i;
+    payload[0] = 0x54;
+    payload[1] = 0x45;
+    payload[2] = 0x53;
+    payload[3] = 0x54;
+    for (unsigned int i=4; i<64; i++)
+        payload[i] = rand() & 0xff;
+
+    // execute generator and assemble the frame
+    framegen64_execute(fg, header, payload, buf);
+
+    // print a few of the generated frame samples to the screen
+    for (unsigned int i=0; i<10; i++)
+        printf("%3u : %12.8f + j*%12.8f\n", i, crealf(buf[i]), cimagf(buf[i]));
+    
     int option               = 0;
     double freq              = 2e9;
     double rate              = 1e6;
@@ -168,10 +195,21 @@ int main(int argc, char* argv[])
     buff      = calloc(samps_per_buff * 2, sizeof(float));
     buffs_ptr = (const void**)&buff;
     size_t i  = 0;
+    size_t j  = 0;
     for (i = 0; i < (samps_per_buff * 2); i += 2) {
-        buff[i]     = 0.1f;
-        buff[i + 1] = 0;
+        
+        if(j<LIQUID_FRAME64_LEN){
+            buff[i]     = crealf(buf[j]);
+            buff[i + 1] = cimagf(buf[j++]);
+        }else{
+            buff[i]     = 0.0f;
+            buff[i + 1] = 0.0f;
+        }
     }
+
+    // print a few of the generated frame samples to the screen
+    for (unsigned int i=0; i<20; i+=2)
+        printf("%3u : %12.8f + j*%12.8f\n", i, buff[i], buff[i+1]);
 
     // Ctrl+C will exit loop
     signal(SIGINT, &sigint_handler);
@@ -200,6 +238,10 @@ int main(int argc, char* argv[])
 
 free_buff:
     free(buff);
+    // destroy objects
+    framegen64_destroy(fg);
+
+    printf("done.\n");
 
 free_tx_streamer:
     if (verbose) {
