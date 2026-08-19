@@ -66,7 +66,11 @@ int main(int argc, char* argv[])
     payload[1] = 0x45;
     payload[2] = 0x53;
     payload[3] = 0x54;
-    for (unsigned int i=4; i<64; i++)
+    payload[60] = 0x54;
+    payload[61] = 0x45;
+    payload[62] = 0x53;
+    payload[63] = 0x54;
+    for (unsigned int i=4; i<60; i++)
         payload[i] = rand() & 0xff;
 
     // execute generator and assemble the frame
