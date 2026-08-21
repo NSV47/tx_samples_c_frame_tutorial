@@ -24,6 +24,15 @@
         goto label;                 \
     }
 
+// Структура полезной нагрузки
+typedef struct {
+    uint8_t src_addr;      // Адрес источника (1 байт)
+    uint8_t dst_addr;      // Адрес получателя (1 байт)
+    uint8_t msg_type;      // Тип сообщения (1 байт)
+    uint8_t msg_len;       // Длина данных (1 байт)
+    uint8_t data[60];      // Сами данные (до 60 байт)
+} __attribute__((packed)) message_t;
+
 void print_help(void)
 {
     fprintf(stderr,
@@ -72,6 +81,20 @@ int main(int argc, char* argv[])
     payload[63] = 0x54;
     for (unsigned int i=4; i<60; i++)
         payload[i] = rand() & 0xff;
+
+    // Формирование сообщения
+    message_t msg;
+    msg.src_addr = 0x01;      // Мой адрес
+    msg.dst_addr = 0x02;      // Адрес получателя
+    msg.msg_type = 0x01;      // Тип: текстовое сообщение
+    msg.msg_len = strlen("Hello, World!");
+    strcpy((char*)msg.data, "Hello, World!");
+
+    // Заполнение payload
+    memcpy(payload, &msg, sizeof(msg));
+    for (int i = sizeof(msg); i < 64; i++) {
+        payload[i] = 0;  // Заполняем нулями
+    }
 
     // execute generator and assemble the frame
     framegen64_execute(fg, header, payload, buf);
