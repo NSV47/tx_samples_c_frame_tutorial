@@ -85,7 +85,7 @@ int main(int argc, char* argv[])
     // Формирование сообщения
     message_t msg;
     msg.src_addr = 0x01;      // Мой адрес
-    msg.dst_addr = 0x02;      // Адрес получателя
+    msg.dst_addr = 0x03;      // Адрес получателя
     msg.msg_type = 0x01;      // Тип: текстовое сообщение
     msg.msg_len = strlen("Hello, World!");
     strcpy((char*)msg.data, "Hello, World!");
